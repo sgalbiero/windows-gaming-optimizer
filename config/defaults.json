@@ -1,0 +1,33 @@
+{
+  "$schema": "../schemas/config.schema.json",
+  "policy": {
+    "diagnoseOnlyByDefault": true,
+    "requireConsentForMutations": true,
+    "requireBackupBeforeMutation": true,
+    "allowForceClose": false,
+    "allowSecurityFeatureDisable": false,
+    "allowAutomaticDriverInstall": false,
+    "allowAutomaticBiosChanges": false
+  },
+  "gamingMode": {
+    "temporaryPowerPlan": "high-performance",
+    "processesToOfferClosing": [
+      "opera", "msedge", "Discord", "Spotify", "Notion", "FigmaAgent"
+    ]
+  },
+  "benchmark": {
+    "warmupSeconds": 120,
+    "captureSeconds": 240,
+    "minimumRuns": 2,
+    "requiredContext": [
+      "game", "map_or_route", "resolution", "render_scale",
+      "frame_cap", "renderer", "background_apps"
+    ]
+  },
+  "privacy": {
+    "redactUserName": true,
+    "redactSerialNumbers": true,
+    "redactNetworkAddresses": true
+  }
+}
+

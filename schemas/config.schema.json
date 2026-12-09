@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Windows Gaming Optimizer configuration",
+  "type": "object",
+  "required": ["policy", "gamingMode", "benchmark", "privacy"],
+  "properties": {
+    "policy": { "type": "object" },
+    "gamingMode": { "type": "object" },
+    "benchmark": { "type": "object" },
+    "privacy": { "type": "object" }
+  },
+  "additionalProperties": false
+}
+

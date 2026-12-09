@@ -1,0 +1,10 @@
+logs/
+backups/
+reports/*.json
+reports/*.csv
+reports/*.html
+*.tmp
+*.bak
+.idea/
+.vscode/settings.json
+

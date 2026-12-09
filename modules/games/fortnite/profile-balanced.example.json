@@ -1,0 +1,19 @@
+{
+  "name": "balanced-reference-from-ryzen-4600g-case",
+  "warning": "Reference only; benchmark on the target machine",
+  "resolution": "1920x1080",
+  "renderer": "dx12",
+  "frameRateLimit": 60,
+  "dynamicResolution": true,
+  "minimumRenderScalePercent": 75,
+  "quality": {
+    "viewDistance": 2,
+    "textures": 2,
+    "effects": 0,
+    "shading": 1,
+    "shadows": 0,
+    "globalIllumination": 0,
+    "reflections": 0
+  }
+}
+
