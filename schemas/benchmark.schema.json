@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://windows-gaming-optimizer.invalid/schemas/benchmark.schema.json",
+  "type":"object", "required":["schemaVersion","source","capturedAt","context","metrics","unavailableMetrics"],
+  "properties": {
+    "schemaVersion":{"const":1}, "source":{"type":"string"}, "capturedAt":{"type":"string","format":"date-time"}, "context":{"type":"object"},
+    "metrics":{"type":"object","required":["averageFps","medianFps","onePercentLowFps","pointOnePercentLowFps","frameTimeP95Ms","frameTimeP99Ms","hitchesPerMinute","largestHitchMs","durationSeconds","sampleCount","hitchThresholdMs"]},
+    "unavailableMetrics":{"type":"array","items":{"type":"string"}}
+  }
+}

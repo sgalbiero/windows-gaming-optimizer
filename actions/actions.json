@@ -1,0 +1,43 @@
+{
+  "$schema": "../schemas/actions.schema.json",
+  "actions": [
+    {
+      "id": "windows.power-plan.temporary-high-performance",
+      "titleKey": "ActionPowerPlanTitle",
+      "descriptionKey": "ActionPowerPlanDescription",
+      "scope": "windows",
+      "platforms": ["windows-10", "windows-11"],
+      "applicability": { "requiresCommand": "powercfg.exe" },
+      "risk": "low",
+      "mutatesState": true,
+      "requiresAdmin": false,
+      "requiresConsent": true,
+      "requiresReboot": false,
+      "temporary": true,
+      "backup": { "handler": "CaptureActivePowerPlan" },
+      "apply": { "handler": "SetTemporaryHighPerformancePowerPlan" },
+      "verify": { "handler": "ReadActivePowerPlan" },
+      "rollback": { "handler": "RestoreCapturedPowerPlan" },
+      "evidence": ["An A/B benchmark under equivalent conditions; no universal FPS claim"]
+    },
+    {
+      "id": "game.fortnite.patch-known-settings",
+      "titleKey": "ActionFortniteTitle",
+      "descriptionKey": "ActionFortniteDescription",
+      "scope": "game",
+      "platforms": ["windows-10", "windows-11"],
+      "applicability": { "game": "fortnite", "requiresClosedProcess": "FortniteClient-Win64-Shipping" },
+      "risk": "medium",
+      "mutatesState": true,
+      "requiresAdmin": false,
+      "requiresConsent": true,
+      "requiresReboot": false,
+      "temporary": false,
+      "backup": { "handler": "CopyOriginalFileOnce" },
+      "apply": { "handler": "PatchFortniteKnownSettings" },
+      "verify": { "handler": "ReadKnownFortniteSettings" },
+      "rollback": { "handler": "RestoreOriginalFortniteFile" },
+      "evidence": ["User-approved settings and a reproducible before/after benchmark"]
+    }
+  ]
+}

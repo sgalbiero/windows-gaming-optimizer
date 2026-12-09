@@ -1,16 +1,12 @@
-# Segurança
+# Security
 
-## Relato de vulnerabilidades
+## Reporting vulnerabilities
 
-Não publique dados pessoais, backups de Registro ou configurações completas de
-jogos em issues. Descreva o problema com uma reprodução mínima e anonimizada.
+Do not publish personal data, registry backups, session files, or complete game configurations in an issue. Contact the maintainers privately with a minimal, anonymized reproduction. Do not include exploit payloads that target real users.
 
-## Limites de segurança
+## Security boundaries
 
-Scripts devem oferecer `-WhatIf`, falhar de forma segura e preservar Defender,
-Firewall, UAC, Windows Update, anti-cheat e mitigação de segurança. Pull requests
-que desativem esses mecanismos por padrão não serão aceitos.
+Scripts must support `-WhatIf`, fail safely, and preserve Defender, Firewall, UAC, Windows Update, anti-cheat, and security mitigations. Pull requests that disable them are not accepted.
 
-Este projeto não substitui suporte do fabricante. BIOS, firmware, overclock,
-undervolt e drivers podem causar instabilidade e exigem consentimento separado.
+This project does not replace vendor support. BIOS, firmware, overclocking, undervolting, and driver installation are not automated. See [the threat model](docs/threat-model.md).
 

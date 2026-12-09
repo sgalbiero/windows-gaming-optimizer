@@ -1,0 +1,9 @@
+{
+  "$schema": "../../schemas/game.schema.json",
+  "id": "fortnite",
+  "displayName": "Fortnite",
+  "processNames": ["FortniteClient-Win64-Shipping"],
+  "configuration": "%LOCALAPPDATA%/FortniteGame/Saved/Config/WindowsClient/GameUserSettings.ini",
+  "actionId": "game.fortnite.patch-known-settings",
+  "experimental": true
+}

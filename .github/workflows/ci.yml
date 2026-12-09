@@ -1,0 +1,131 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows-powershell:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3, SHA-256 repository support
+      - name: Download pinned test tools
+        shell: pwsh
+        run: |
+          Set-PSRepository PSGallery -InstallationPolicy Trusted
+          $modulePath = Join-Path $env:RUNNER_TEMP 'wgo-modules'
+          New-Item -ItemType Directory -Path $modulePath -Force | Out-Null
+          Save-Module Pester -RequiredVersion 5.7.1 -Path $modulePath -Repository PSGallery -Force
+          Save-Module PSScriptAnalyzer -RequiredVersion 1.24.0 -Path $modulePath -Repository PSGallery -Force
+      - name: Repository validation
+        shell: powershell
+        run: ./scripts/Test-Repository.ps1
+      - name: Pester
+        shell: powershell
+        run: |
+          $env:PSModulePath = "$(Join-Path $env:RUNNER_TEMP 'wgo-modules');$env:PSModulePath"
+          Import-Module Pester -RequiredVersion 5.7.1 -Force
+          Invoke-Pester -Path ./tests -Output Detailed
+      - name: PSScriptAnalyzer
+        shell: powershell
+        run: |
+          $env:PSModulePath = "$(Join-Path $env:RUNNER_TEMP 'wgo-modules');$env:PSModulePath"
+          Import-Module PSScriptAnalyzer -RequiredVersion 1.24.0 -Force
+          $issues = @(
+            Invoke-ScriptAnalyzer -Path ./src -Recurse -Settings ./PSScriptAnalyzerSettings.psd1
+            Invoke-ScriptAnalyzer -Path ./scripts -Recurse -Settings ./PSScriptAnalyzerSettings.psd1
+            Invoke-ScriptAnalyzer -Path ./tests -Recurse -Settings ./PSScriptAnalyzerSettings.psd1
+          )
+          $issues | Format-Table -AutoSize
+          foreach ($issue in $issues) {
+            $file = $issue.ScriptPath.Replace('\', '/')
+            $message = ([string]$issue.Message).Replace("`r", ' ').Replace("`n", ' ')
+            Write-Output "::error file=$file,line=$($issue.Line),col=$($issue.Column),title=PSScriptAnalyzer $($issue.RuleName)::$message"
+          }
+          if ($issues) { throw 'PSScriptAnalyzer reported issues.' }
+
+  powershell-7:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3, SHA-256 repository support
+      - name: Install pinned test tools
+        shell: pwsh
+        run: |
+          Set-PSRepository PSGallery -InstallationPolicy Trusted
+          Install-Module Pester -RequiredVersion 5.7.1 -Scope CurrentUser -Force
+          Install-Module PSScriptAnalyzer -RequiredVersion 1.24.0 -Scope CurrentUser -Force
+      - name: Repository validation
+        shell: pwsh
+        run: ./scripts/Test-Repository.ps1
+      - name: Pester
+        shell: pwsh
+        run: Invoke-Pester -Path ./tests -Output Detailed
+      - name: PSScriptAnalyzer
+        shell: pwsh
+        run: |
+          $issues = @(
+            Invoke-ScriptAnalyzer -Path ./src -Recurse -Settings ./PSScriptAnalyzerSettings.psd1
+            Invoke-ScriptAnalyzer -Path ./scripts -Recurse -Settings ./PSScriptAnalyzerSettings.psd1
+            Invoke-ScriptAnalyzer -Path ./tests -Recurse -Settings ./PSScriptAnalyzerSettings.psd1
+          )
+          $issues | Format-Table -AutoSize
+          foreach ($issue in $issues) {
+            $file = $issue.ScriptPath.Replace('\', '/')
+            $message = ([string]$issue.Message).Replace("`r", ' ').Replace("`n", ' ')
+            Write-Output "::error file=$file,line=$($issue.Line),col=$($issue.Column),title=PSScriptAnalyzer $($issue.RuleName)::$message"
+          }
+          if ($issues) { throw 'PSScriptAnalyzer reported issues.' }
+
+  schemas-and-hygiene:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3, SHA-256 repository support
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+      - name: Validate JSON Schemas
+        shell: pwsh
+        run: |
+          npx --yes --package=ajv-cli@5.0.0 --package=ajv-formats@3.0.1 -- ajv validate -c ajv-formats -s schemas/actions.schema.json -d actions/actions.json --spec=draft2020
+          npx --yes --package=ajv-cli@5.0.0 --package=ajv-formats@3.0.1 -- ajv validate -c ajv-formats -s schemas/game.schema.json -d games/fortnite/manifest.json --spec=draft2020
+          Import-Module ./src/WindowsGamingOptimizer/WindowsGamingOptimizer.psd1 -Force
+          Invoke-WgoDiagnostic -OutputPath ./reports/ci-diagnostic.json | Out-Null
+          Measure-WgoGame -CsvPath ./tests/fixtures/presentmon-sample.csv -Context @{game='fixture';pass=1} |
+            ConvertTo-Json -Depth 12 | Set-Content ./reports/ci-benchmark.json -Encoding utf8
+          npx --yes --package=ajv-cli@5.0.0 --package=ajv-formats@3.0.1 -- ajv validate -c ajv-formats -s schemas/diagnostic.schema.json -d reports/ci-diagnostic.json --spec=draft2020
+          npx --yes --package=ajv-cli@5.0.0 --package=ajv-formats@3.0.1 -- ajv validate -c ajv-formats -s schemas/benchmark.schema.json -d reports/ci-benchmark.json --spec=draft2020
+      - name: Reject secrets, backups, and personal paths
+        shell: pwsh
+        run: |
+          $tracked = git ls-files
+          if ($tracked -match '^(logs|backups|reports|sessions)/(?!\.gitkeep$).+') { throw 'Runtime artifacts are tracked.' }
+          $patterns = 'AKIA[0-9A-Z]{16}|-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----|C:\\Users\\[^\\]+\\|/home/[^/]+/'
+          $matches = @()
+          foreach ($file in $tracked) {
+            if ($file -eq '.github/workflows/ci.yml' -or $file -like 'docs/case-studies/*') { continue }
+            $content = Get-Content -LiteralPath $file -Raw -ErrorAction SilentlyContinue
+            if ($null -ne $content -and $content -match $patterns) { $matches += $file }
+          }
+          if ($matches) { $matches; throw 'Potential secret or personal path detected.' }
+      - name: Basic Markdown link targets
+        shell: pwsh
+        run: |
+          $missing = @()
+          Get-ChildItem -Recurse -Filter '*.md' | ForEach-Object {
+            $file = $_
+            foreach ($match in [regex]::Matches((Get-Content -LiteralPath $file.FullName -Raw), '\[[^]]+\]\((?!https?://|#)([^)]+)\)')) {
+              $target = ($match.Groups[1].Value -split '#')[0]
+              if ($target -and -not (Test-Path -LiteralPath (Join-Path $file.DirectoryName $target))) { $missing += "$($file.FullName): $target" }
+            }
+          }
+          if ($missing) { $missing; throw 'Broken local Markdown links.' }

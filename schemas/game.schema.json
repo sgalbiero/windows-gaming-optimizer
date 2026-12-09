@@ -1,0 +1,4 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema", "type":"object", "required":["id","displayName","processNames","configuration","actionId","experimental"],
+  "properties":{"$schema":{"type":"string"},"id":{"type":"string"},"displayName":{"type":"string"},"processNames":{"type":"array","items":{"type":"string"}},"configuration":{"type":"string"},"actionId":{"type":"string"},"experimental":{"type":"boolean"}}, "additionalProperties":false
+}
