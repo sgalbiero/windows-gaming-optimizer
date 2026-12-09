@@ -1,4 +1,4 @@
-@{
+﻿@{
     FileNotFound='Arquivo não encontrado: {0}'; ReparsePointRejected='Pontos de nova análise não são aceitos: {0}'; UnknownAction='Ação desconhecida: {0}'
     PowerSchemeUnavailable='Não foi possível ler o plano de energia ativo.'; HighPerformanceUnavailable='O plano Alto desempenho não está disponível.'
     PowerPlanApplyFailed='Não foi possível ativar o plano de energia.'; RollbackFailed='A reversão falhou.'; BackupMissing='O backup obrigatório não foi encontrado.'

@@ -1,4 +1,4 @@
-Describe 'WindowsGamingOptimizer module' {
+﻿Describe 'WindowsGamingOptimizer module' {
     BeforeAll {
         $Root = Split-Path -Parent $PSScriptRoot
         $Manifest = Join-Path $Root 'src\WindowsGamingOptimizer\WindowsGamingOptimizer.psd1'
@@ -75,21 +75,21 @@ Describe 'Fortnite transactional action' {
 }
 
 Describe 'Localization resources' {
-    BeforeAll { $Root = Split-Path -Parent $PSScriptRoot }
+    BeforeAll { $script:LocalizationTestRoot = Split-Path -Parent $PSScriptRoot }
 
     It 'has matching en-US and pt-BR keys' {
-        $en = Import-PowerShellDataFile (Join-Path $Root 'src\WindowsGamingOptimizer\Resources\en-US\WindowsGamingOptimizer.strings.psd1')
-        $pt = Import-PowerShellDataFile (Join-Path $Root 'src\WindowsGamingOptimizer\Resources\pt-BR\WindowsGamingOptimizer.strings.psd1')
+        $en = Import-PowerShellDataFile (Join-Path $script:LocalizationTestRoot 'src\WindowsGamingOptimizer\Resources\en-US\WindowsGamingOptimizer.strings.psd1')
+        $pt = Import-PowerShellDataFile (Join-Path $script:LocalizationTestRoot 'src\WindowsGamingOptimizer\Resources\pt-BR\WindowsGamingOptimizer.strings.psd1')
         if (@($en.Keys | Where-Object { -not $pt.ContainsKey($_) }).Count) { throw 'pt-BR keys missing' }
         if (@($pt.Keys | Where-Object { -not $en.ContainsKey($_) }).Count) { throw 'en-US keys missing' }
     }
 }
 
 Describe 'Declarative action safety' {
-    BeforeAll { $Root = Split-Path -Parent $PSScriptRoot }
+    BeforeAll { $script:ActionTestRoot = Split-Path -Parent $PSScriptRoot }
 
     It 'does not contain executable script text in JSON' {
-        $actions = Get-Content -LiteralPath (Join-Path $Root 'actions\actions.json') -Raw | ConvertFrom-Json
+        $actions = Get-Content -LiteralPath (Join-Path $script:ActionTestRoot 'actions\actions.json') -Raw | ConvertFrom-Json
         if (@($actions.actions).Count -le 0) { throw 'No declarative actions' }
         foreach($action in $actions.actions) { if ($action.apply.handler -notmatch '^[A-Za-z][A-Za-z0-9]+$') { throw 'Invalid handler identifier' } }
     }

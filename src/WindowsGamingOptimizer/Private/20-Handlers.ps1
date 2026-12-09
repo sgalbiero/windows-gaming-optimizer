@@ -28,7 +28,7 @@ function Invoke-WgoApplyHandler {
                 $Context.Settings.psobject.Properties | ForEach-Object { $settings[$_.Name] = $_.Value }
             }
             $before = @(Get-Content -LiteralPath $path)
-            $after = @(Set-WgoKnownIniValues -Lines $before -Settings $settings)
+            $after = @(Set-WgoKnownIniValue -Lines $before -Settings $settings)
             $diff = Compare-Object -ReferenceObject $before -DifferenceObject $after
             $after | Set-Content -LiteralPath $path -Encoding UTF8
             return [ordered]@{ handler=$Action.apply.handler; path=$path; changedLines=@($diff).Count }

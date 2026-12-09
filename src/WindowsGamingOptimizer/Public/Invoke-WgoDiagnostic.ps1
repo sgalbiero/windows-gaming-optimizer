@@ -23,8 +23,8 @@ function Invoke-WgoDiagnostic {
     $processes = @(Get-Process -ErrorAction SilentlyContinue | Sort-Object WorkingSet64 -Descending | Select-Object -First $TopProcessCount | ForEach-Object {
         [pscustomobject][ordered]@{ name=$_.ProcessName; workingSetMB=[math]::Round($_.WorkingSet64/1MB,1); cpuSeconds=if ($null -ne $_.CPU) {[math]::Round($_.CPU,1)} else {$null} }
     })
-    $diskEvents = @(); try { $diskEvents = @(Get-WinEvent -FilterHashtable @{LogName='System';ProviderName='disk';Id=153;StartTime=(Get-Date).AddDays(-7)} -ErrorAction Stop) } catch {}
-    $power = $null; try { $power = Get-WgoPowerSchemeGuid } catch {}
+    $diskEvents = @(); try { $diskEvents = @(Get-WinEvent -FilterHashtable @{LogName='System';ProviderName='disk';Id=153;StartTime=(Get-Date).AddDays(-7)} -ErrorAction Stop) } catch { $diskEvents = @() }
+    $power = $null; try { $power = Get-WgoPowerSchemeGuid } catch { $power = $null }
     $evidence = @(
         New-WgoEvidence 'windows' $(if($os){'observed'}else{'unavailable'}) $(if($os){[ordered]@{caption=$os.Caption;version=$os.Version;build=$os.BuildNumber}}else{$null}) 'Win32_OperatingSystem' $null
         New-WgoEvidence 'deviceType' $(if($battery.Count){'inferred'}elseif($system){'inferred'}else{'unavailable'}) $(if($battery.Count){'notebook'}elseif($system){'desktop-or-battery-unavailable'}else{$null}) 'Win32_Battery' 'Chassis/battery detection is not definitive.'

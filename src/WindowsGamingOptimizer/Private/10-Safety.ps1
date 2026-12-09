@@ -59,7 +59,7 @@ function Get-WgoPowerSchemeGuid {
     return $guid
 }
 
-function Set-WgoKnownIniValues {
+function Set-WgoKnownIniValue {
     param([string[]]$Lines, [hashtable]$Settings)
     $known = @('bUseDynamicResolution','NeverUpscaledResolutionQuality','sg.ResolutionQuality','sg.ViewDistanceQuality','sg.TextureQuality','sg.EffectsQuality','sg.ShadingQuality','FrameRateLimit','PreferredRHI','bUseVSync','ResolutionSizeX','ResolutionSizeY')
     foreach ($key in $Settings.Keys) { if ($known -notcontains $key) { throw "Unsupported Fortnite setting: $key" } }
