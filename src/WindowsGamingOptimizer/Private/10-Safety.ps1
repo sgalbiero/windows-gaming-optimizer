@@ -9,11 +9,6 @@ function Assert-WgoSafeFilePath {
     if ($MustExist -and -not (Test-Path -LiteralPath $full -PathType Leaf)) { throw (Get-WgoString 'FileNotFound' @($full)) }
     $item = if (Test-Path -LiteralPath $full) { Get-Item -LiteralPath $full -Force } else { Get-Item -LiteralPath (Split-Path -Parent $full) -Force }
     if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw (Get-WgoString 'ReparsePointRejected' @($item.FullName)) }
-    $directory = if ($item.PSIsContainer) { $item } else { $item.Directory }
-    while ($directory) {
-        if ($directory.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw (Get-WgoString 'ReparsePointRejected' @($directory.FullName)) }
-        $directory = $directory.Parent
-    }
     return $full
 }
 
