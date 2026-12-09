@@ -1,26 +1,19 @@
-# Arquitetura
-
-O núcleo contém política, coleta e ciclo de mudança. Módulos acrescentam
-conhecimento específico sem substituir as regras de `AGENTS.md`.
+# Architecture
 
 ```text
-config/defaults.json
-        |
-        v
-diagnóstico -> relatório -> plano/consentimento -> backup
-                                              |
-                                              v
-                                      módulos aplicáveis
-                                              |
-                                              v
-                                  benchmark -> manter/reverter
+Public commands -> evidence/recommendation -> declarative action catalog
+                                             |
+                                             v
+                                      internal allowlist
+                                             |
+                   consent -> session -> backup -> apply -> verify -> rollback
+                                             |
+                                             v
+                                  local JSON audit trail
 ```
 
-- `modules/windows`: comportamento do sistema operacional.
-- `modules/hardware`: particularidades de GPU/iGPU e plataforma.
-- `modules/games`: arquivos, renderizadores e perfis por jogo.
-- `scripts`: implementação pequena, auditável e independente de IDE.
+The module under `src/WindowsGamingOptimizer` is the canonical API. Public files contain the eight user commands; private files contain localization, safety checks, transaction persistence, and the only executable handlers. `actions/actions.json` contains identifiers and handler names, never script text. JSON Schemas define actions, diagnostics, sessions, benchmarks, and games.
 
-Uma ação deve ser autocontida, idempotente, verificável e reversível. Dados de
-execução pertencem a `logs/`, `reports/` e `backups/`, todos locais.
+Providers report detection and recommendations without assuming vendor software. Fortnite is the only game integration in this alpha. Its handler rejects a running game, accepts only known keys, preserves unknown lines, creates a unique session backup, verifies values, and supports restoration.
 
+Reports and sessions exclude unnecessary account, network, serial, and personal-path data. Local state belongs in ignored `reports/`, `backups/`, `logs/`, or the user-local session root.
