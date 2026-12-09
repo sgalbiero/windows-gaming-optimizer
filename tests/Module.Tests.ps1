@@ -1,8 +1,10 @@
-$Root = Split-Path -Parent $PSScriptRoot
-$Manifest = Join-Path $Root 'src\WindowsGamingOptimizer\WindowsGamingOptimizer.psd1'
-Import-Module $Manifest -Force
-
 Describe 'WindowsGamingOptimizer module' {
+    BeforeAll {
+        $Root = Split-Path -Parent $PSScriptRoot
+        $Manifest = Join-Path $Root 'src\WindowsGamingOptimizer\WindowsGamingOptimizer.psd1'
+        Import-Module $Manifest -Force
+    }
+
     It 'imports and exports the public contract' {
         $commands = @(Get-Command -Module WindowsGamingOptimizer).Name
         @('Invoke-WgoDiagnostic','Get-WgoRecommendation','Invoke-WgoOptimization','Start-WgoGamingSession','Stop-WgoGamingSession','Measure-WgoGame','Compare-WgoBenchmark','Undo-WgoSession') |
@@ -48,6 +50,11 @@ Describe 'WindowsGamingOptimizer module' {
 }
 
 Describe 'Fortnite transactional action' {
+    BeforeAll {
+        $Root = Split-Path -Parent $PSScriptRoot
+        Import-Module (Join-Path $Root 'src\WindowsGamingOptimizer\WindowsGamingOptimizer.psd1') -Force
+    }
+
     It 'patches known keys, preserves unknown keys, and rolls back' {
         $config = Join-Path $TestDrive 'Unicode espaço\GameUserSettings.ini'
         New-Item -ItemType Directory -Path (Split-Path -Parent $config) -Force | Out-Null
@@ -68,6 +75,8 @@ Describe 'Fortnite transactional action' {
 }
 
 Describe 'Localization resources' {
+    BeforeAll { $Root = Split-Path -Parent $PSScriptRoot }
+
     It 'has matching en-US and pt-BR keys' {
         $en = Import-PowerShellDataFile (Join-Path $Root 'src\WindowsGamingOptimizer\Resources\en-US\WindowsGamingOptimizer.strings.psd1')
         $pt = Import-PowerShellDataFile (Join-Path $Root 'src\WindowsGamingOptimizer\Resources\pt-BR\WindowsGamingOptimizer.strings.psd1')
@@ -77,6 +86,8 @@ Describe 'Localization resources' {
 }
 
 Describe 'Declarative action safety' {
+    BeforeAll { $Root = Split-Path -Parent $PSScriptRoot }
+
     It 'does not contain executable script text in JSON' {
         $actions = Get-Content -LiteralPath (Join-Path $Root 'actions\actions.json') -Raw | ConvertFrom-Json
         if (@($actions.actions).Count -le 0) { throw 'No declarative actions' }
