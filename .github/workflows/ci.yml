@@ -21,22 +21,23 @@ jobs:
         shell: pwsh
         run: |
           Set-PSRepository PSGallery -InstallationPolicy Trusted
-          New-Item -ItemType Directory -Path ./.ci-modules -Force | Out-Null
-          Save-Module Pester -RequiredVersion 5.7.1 -Path ./.ci-modules -Repository PSGallery -Force
-          Save-Module PSScriptAnalyzer -RequiredVersion 1.24.0 -Path ./.ci-modules -Repository PSGallery -Force
+          $modulePath = Join-Path $env:RUNNER_TEMP 'wgo-modules'
+          New-Item -ItemType Directory -Path $modulePath -Force | Out-Null
+          Save-Module Pester -RequiredVersion 5.7.1 -Path $modulePath -Repository PSGallery -Force
+          Save-Module PSScriptAnalyzer -RequiredVersion 1.24.0 -Path $modulePath -Repository PSGallery -Force
       - name: Repository validation
         shell: powershell
         run: ./scripts/Test-Repository.ps1
       - name: Pester
         shell: powershell
         run: |
-          $env:PSModulePath = "$(Resolve-Path ./.ci-modules);$env:PSModulePath"
+          $env:PSModulePath = "$(Join-Path $env:RUNNER_TEMP 'wgo-modules');$env:PSModulePath"
           Import-Module Pester -RequiredVersion 5.7.1 -Force
           Invoke-Pester -Path ./tests -Output Detailed
       - name: PSScriptAnalyzer
         shell: powershell
         run: |
-          $env:PSModulePath = "$(Resolve-Path ./.ci-modules);$env:PSModulePath"
+          $env:PSModulePath = "$(Join-Path $env:RUNNER_TEMP 'wgo-modules');$env:PSModulePath"
           Import-Module PSScriptAnalyzer -RequiredVersion 1.24.0 -Force
           $issues = @(
             Invoke-ScriptAnalyzer -Path ./src -Recurse -Settings ./PSScriptAnalyzerSettings.psd1
