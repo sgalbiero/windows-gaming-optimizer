@@ -76,7 +76,7 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3, SHA-256 repository support
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '22'
       - name: Validate JSON Schemas
@@ -96,9 +96,13 @@ jobs:
           $tracked = git ls-files
           if ($tracked -match '^(logs|backups|reports|sessions)/(?!\.gitkeep$).+') { throw 'Runtime artifacts are tracked.' }
           $patterns = 'AKIA[0-9A-Z]{16}|-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----|C:\\Users\\[^\\]+\\|/home/[^/]+/'
-          $matches = git grep -n -I -E $patterns -- . ':(exclude)docs/case-studies/**' ':(exclude).github/workflows/ci.yml'
-          if ($LASTEXITCODE -eq 0) { $matches; throw 'Potential secret or personal path detected.' }
-          if ($LASTEXITCODE -ne 1) { throw 'Content hygiene scan failed.' }
+          $matches = @()
+          foreach ($file in $tracked) {
+            if ($file -eq '.github/workflows/ci.yml' -or $file -like 'docs/case-studies/*') { continue }
+            $content = Get-Content -LiteralPath $file -Raw -ErrorAction SilentlyContinue
+            if ($null -ne $content -and $content -match $patterns) { $matches += $file }
+          }
+          if ($matches) { $matches; throw 'Potential secret or personal path detected.' }
       - name: Basic Markdown link targets
         shell: pwsh
         run: |
