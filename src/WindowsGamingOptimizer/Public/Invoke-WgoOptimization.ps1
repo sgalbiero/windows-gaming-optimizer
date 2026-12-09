@@ -29,6 +29,14 @@ function Invoke-WgoOptimization {
         $session.State.finalState='applied'; $session.State.completedAt=(Get-Date).ToUniversalTime().ToString('o'); Save-WgoSessionState $session
         return [pscustomobject][ordered]@{ sessionId=$session.State.id; state=$session.State.finalState; sessionPath=$session.StatePath; actionId=$ActionId }
     } catch {
+        if (@($session.State.appliedActions).Count -eq 0 -and @($session.State.backups).Count -gt 0) {
+            if ($action.apply.handler -eq 'SetTemporaryHighPerformancePowerPlan') {
+                $backup = @($session.State.backups | Where-Object type -eq 'powerScheme' | Select-Object -Last 1)[0]
+                $session.State.appliedActions += [ordered]@{ handler=$action.apply.handler; target='8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c'; original=$backup.value; recoveryOnly=$true }
+            } elseif ($action.apply.handler -eq 'PatchFortniteKnownSettings') {
+                $session.State.appliedActions += [ordered]@{ handler=$action.apply.handler; path=[string]$Context.ConfigPath; recoveryOnly=$true }
+            }
+        }
         $session.State.errors += [ordered]@{ message=$_.Exception.Message; recordedAt=(Get-Date).ToUniversalTime().ToString('o') }
         $session.State.finalState='failed'; Save-WgoSessionState $session
         throw

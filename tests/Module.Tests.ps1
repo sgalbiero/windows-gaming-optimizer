@@ -57,6 +57,10 @@ Describe 'Fortnite transactional action' {
         $result = Invoke-WgoOptimization -ActionId 'game.fortnite.patch-known-settings' -Consent -Confirm:$false -SessionRoot $sessions -Context @{ConfigPath=$config;Settings=@{'sg.ResolutionQuality'='75';'bUseDynamicResolution'='True'}}
         if ((Get-Content -LiteralPath $config -Raw) -notmatch 'UnknownFutureKey=preserve-me') { throw 'Unknown key was not preserved' }
         if ((Get-Content -LiteralPath $config -Raw) -notmatch 'sg.ResolutionQuality=75') { throw 'Known key was not patched' }
+        $patched = Get-Content -LiteralPath $config -Raw
+        $second = Invoke-WgoOptimization -ActionId 'game.fortnite.patch-known-settings' -Consent -Confirm:$false -SessionRoot $sessions -Context @{ConfigPath=$config;Settings=@{'sg.ResolutionQuality'='75';'bUseDynamicResolution'='True'}}
+        if ((Get-Content -LiteralPath $config -Raw) -ne $patched) { throw 'Applying the same settings was not idempotent' }
+        Undo-WgoSession -SessionId $second.sessionId -SessionRoot $sessions -Confirm:$false | Out-Null
         $undo = Undo-WgoSession -SessionId $result.sessionId -SessionRoot $sessions -Confirm:$false
         if ($undo.state -ne 'rolledBack') { throw 'Wrong rollback state' }
         if ((Get-Content -LiteralPath $config -Raw) -ne $original) { throw 'Rollback did not restore exact content' }
