@@ -20,14 +20,14 @@ Get-ChildItem -LiteralPath $Root -Recurse -Filter '*.json' | ForEach-Object {
     catch { $errors.Add("Invalid JSON: $($_.FullName) - $($_.Exception.Message)") }
 }
 
-Get-ChildItem -LiteralPath $Root -Recurse -Include '*.ps1','*.psm1','*.psd1' | Where-Object { -not $_.PSIsContainer } | ForEach-Object {
+Get-ChildItem -LiteralPath $Root -Recurse -File | Where-Object { $_.Extension -in @('.ps1','.psm1','.psd1') } | ForEach-Object {
     $tokens = $null; $parseErrors = $null
     [Management.Automation.Language.Parser]::ParseFile($_.FullName, [ref]$tokens, [ref]$parseErrors) | Out-Null
     foreach ($parseError in $parseErrors) { $errors.Add("PowerShell syntax: $($_.Name): $($parseError.Message)") }
 }
 
 $forbidden = '(?i)(Invoke-Expression|\biex\b|\bRealtime\b|Disable.*(Defender|Firewall|UAC|WindowsUpdate))'
-$sourceFiles = Get-ChildItem -LiteralPath (Join-Path $Root 'src') -Recurse -Include '*.ps1','*.psm1','*.psd1' | Where-Object { -not $_.PSIsContainer }
+$sourceFiles = Get-ChildItem -LiteralPath (Join-Path $Root 'src') -Recurse -File | Where-Object { $_.Extension -in @('.ps1','.psm1','.psd1') }
 foreach ($source in $sourceFiles) {
     if (Select-String -LiteralPath $source.FullName -Pattern $forbidden -Quiet) { $errors.Add("Forbidden unsafe pattern: $($source.FullName)") }
 }
