@@ -29,6 +29,11 @@ jobs:
         run: |
           $issues = Invoke-ScriptAnalyzer -Path ./src,./scripts,./tests -Recurse -Settings ./PSScriptAnalyzerSettings.psd1
           $issues | Format-Table -AutoSize
+          foreach ($issue in $issues) {
+            $file = $issue.ScriptPath.Replace('\', '/')
+            $message = ([string]$issue.Message).Replace("`r", ' ').Replace("`n", ' ')
+            Write-Output "::error file=$file,line=$($issue.Line),col=$($issue.Column),title=PSScriptAnalyzer $($issue.RuleName)::$message"
+          }
           if ($issues) { throw 'PSScriptAnalyzer reported issues.' }
 
   powershell-7:
@@ -52,6 +57,11 @@ jobs:
         run: |
           $issues = Invoke-ScriptAnalyzer -Path ./src,./scripts,./tests -Recurse -Settings ./PSScriptAnalyzerSettings.psd1
           $issues | Format-Table -AutoSize
+          foreach ($issue in $issues) {
+            $file = $issue.ScriptPath.Replace('\', '/')
+            $message = ([string]$issue.Message).Replace("`r", ' ').Replace("`n", ' ')
+            Write-Output "::error file=$file,line=$($issue.Line),col=$($issue.Column),title=PSScriptAnalyzer $($issue.RuleName)::$message"
+          }
           if ($issues) { throw 'PSScriptAnalyzer reported issues.' }
 
   schemas-and-hygiene:
@@ -64,14 +74,14 @@ jobs:
       - name: Validate JSON Schemas
         shell: pwsh
         run: |
-          npx --yes ajv-cli@5.0.0 validate -s schemas/actions.schema.json -d actions/actions.json --spec=draft2020
-          npx --yes ajv-cli@5.0.0 validate -s schemas/game.schema.json -d games/fortnite/manifest.json --spec=draft2020
+          npx --yes --package=ajv-cli@5.0.0 --package=ajv-formats@3.0.1 -- ajv validate -c ajv-formats -s schemas/actions.schema.json -d actions/actions.json --spec=draft2020
+          npx --yes --package=ajv-cli@5.0.0 --package=ajv-formats@3.0.1 -- ajv validate -c ajv-formats -s schemas/game.schema.json -d games/fortnite/manifest.json --spec=draft2020
           Import-Module ./src/WindowsGamingOptimizer/WindowsGamingOptimizer.psd1 -Force
           Invoke-WgoDiagnostic -OutputPath ./reports/ci-diagnostic.json | Out-Null
           Measure-WgoGame -CsvPath ./tests/fixtures/presentmon-sample.csv -Context @{game='fixture';pass=1} |
             ConvertTo-Json -Depth 12 | Set-Content ./reports/ci-benchmark.json -Encoding utf8
-          npx --yes ajv-cli@5.0.0 validate -s schemas/diagnostic.schema.json -d reports/ci-diagnostic.json --spec=draft2020
-          npx --yes ajv-cli@5.0.0 validate -s schemas/benchmark.schema.json -d reports/ci-benchmark.json --spec=draft2020
+          npx --yes --package=ajv-cli@5.0.0 --package=ajv-formats@3.0.1 -- ajv validate -c ajv-formats -s schemas/diagnostic.schema.json -d reports/ci-diagnostic.json --spec=draft2020
+          npx --yes --package=ajv-cli@5.0.0 --package=ajv-formats@3.0.1 -- ajv validate -c ajv-formats -s schemas/benchmark.schema.json -d reports/ci-benchmark.json --spec=draft2020
       - name: Reject secrets, backups, and personal paths
         shell: pwsh
         run: |
