@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://windows-gaming-optimizer.invalid/schemas/session.schema.json",
+  "type": "object",
+  "required": ["schemaVersion","id","projectVersion","startedAt","inventory","proposedActions","consents","backups","appliedActions","verifications","errors","rollbacks","finalState"],
+  "properties": {
+    "schemaVersion":{"const":1}, "id":{"type":"string","format":"uuid"}, "projectVersion":{"type":"string"}, "startedAt":{"type":"string","format":"date-time"}, "completedAt":{"type":["string","null"]},
+    "inventory":{"type":"object"}, "proposedActions":{"type":"array"}, "consents":{"type":"array"}, "backups":{"type":"array"}, "appliedActions":{"type":"array"}, "verifications":{"type":"array"}, "errors":{"type":"array"}, "rollbacks":{"type":"array"},
+    "finalState":{"enum":["started","applied","failed","rolledBack"]}, "context":{"type":"object"}
+  }
+}

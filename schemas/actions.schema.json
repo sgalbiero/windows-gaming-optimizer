@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://windows-gaming-optimizer.invalid/schemas/actions.schema.json",
+  "title": "Windows Gaming Optimizer action catalog",
+  "type": "object",
+  "required": ["actions"],
+  "properties": {
+    "actions": {
+      "type": "array", "minItems": 1,
+      "items": { "$ref": "#/$defs/action" }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "handler": { "type": "object", "required": ["handler"], "properties": { "handler": { "type": "string", "minLength": 1 } }, "additionalProperties": false },
+    "action": {
+      "type": "object",
+      "required": ["id","titleKey","descriptionKey","scope","platforms","applicability","risk","mutatesState","requiresAdmin","requiresConsent","requiresReboot","temporary","backup","apply","verify","rollback","evidence"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9]+(?:[.-][a-z0-9]+)+$" },
+        "titleKey": { "type": "string" }, "descriptionKey": { "type": "string" },
+        "scope": { "enum": ["windows","hardware","game"] },
+        "platforms": { "type": "array", "minItems": 1, "items": { "enum": ["windows-10","windows-11"] }, "uniqueItems": true },
+        "applicability": { "type": "object" }, "risk": { "enum": ["low","medium","high"] },
+        "mutatesState": { "type": "boolean" }, "requiresAdmin": { "type": "boolean" }, "requiresConsent": { "type": "boolean" },
+        "requiresReboot": { "type": "boolean" }, "temporary": { "type": "boolean" },
+        "backup": { "$ref": "#/$defs/handler" }, "apply": { "$ref": "#/$defs/handler" }, "verify": { "$ref": "#/$defs/handler" }, "rollback": { "$ref": "#/$defs/handler" },
+        "evidence": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }
+      },
+      "additionalProperties": false
+    }
+  }
+}

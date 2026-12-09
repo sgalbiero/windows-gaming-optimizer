@@ -3,6 +3,9 @@ backups/
 reports/*.json
 reports/*.csv
 reports/*.html
+sessions/
+.pester/
+TestResults/
 *.tmp
 *.bak
 .idea/

@@ -1,13 +1,13 @@
 $Root = Split-Path -Parent $PSScriptRoot
 
 Describe 'Repository contract' {
-    It 'has agent instructions' { Test-Path (Join-Path $Root 'AGENTS.md') | Should Be $true }
+    It 'has agent instructions' { if (-not (Test-Path (Join-Path $Root 'AGENTS.md'))) { throw 'AGENTS.md missing' } }
     It 'has valid defaults JSON' {
-        { Get-Content (Join-Path $Root 'config\defaults.json') -Raw | ConvertFrom-Json } | Should Not Throw
+        Get-Content (Join-Path $Root 'config\defaults.json') -Raw | ConvertFrom-Json | Out-Null
     }
     It 'supports WhatIf for temporary state scripts' {
-        ((Get-Command (Join-Path $Root 'scripts\Start-GamingMode.ps1')).Parameters.Keys -contains 'WhatIf') | Should Be $true
-        ((Get-Command (Join-Path $Root 'scripts\Stop-GamingMode.ps1')).Parameters.Keys -contains 'WhatIf') | Should Be $true
+        if ((Get-Command (Join-Path $Root 'scripts\Start-GamingMode.ps1')).Parameters.Keys -notcontains 'WhatIf') { throw 'Start wrapper lacks WhatIf' }
+        if ((Get-Command (Join-Path $Root 'scripts\Stop-GamingMode.ps1')).Parameters.Keys -notcontains 'WhatIf') { throw 'Stop wrapper lacks WhatIf' }
     }
 }
 
