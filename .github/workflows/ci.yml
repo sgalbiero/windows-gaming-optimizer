@@ -47,14 +47,21 @@ jobs:
         run: |
           npx --yes ajv-cli@5.0.0 validate -s schemas/actions.schema.json -d actions/actions.json --spec=draft2020
           npx --yes ajv-cli@5.0.0 validate -s schemas/game.schema.json -d games/fortnite/manifest.json --spec=draft2020
+          Import-Module ./src/WindowsGamingOptimizer/WindowsGamingOptimizer.psd1 -Force
+          Invoke-WgoDiagnostic -OutputPath ./reports/ci-diagnostic.json | Out-Null
+          Measure-WgoGame -CsvPath ./tests/fixtures/presentmon-sample.csv -Context @{game='fixture';pass=1} |
+            ConvertTo-Json -Depth 12 | Set-Content ./reports/ci-benchmark.json -Encoding utf8
+          npx --yes ajv-cli@5.0.0 validate -s schemas/diagnostic.schema.json -d reports/ci-diagnostic.json --spec=draft2020
+          npx --yes ajv-cli@5.0.0 validate -s schemas/benchmark.schema.json -d reports/ci-benchmark.json --spec=draft2020
       - name: Reject secrets, backups, and personal paths
         shell: pwsh
         run: |
           $tracked = git ls-files
           if ($tracked -match '^(logs|backups|reports|sessions)/(?!\.gitkeep$).+') { throw 'Runtime artifacts are tracked.' }
-          $patterns = '(?i)(AKIA[0-9A-Z]{16}|-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----|C:\\Users\\[^\\]+\\|/home/[^/]+/)'
-          $matches = $tracked | Select-String -Pattern $patterns
-          if ($matches) { $matches; throw 'Potential secret or personal path detected.' }
+          $patterns = 'AKIA[0-9A-Z]{16}|-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----|C:\\Users\\[^\\]+\\|/home/[^/]+/'
+          $matches = git grep -n -I -E $patterns -- . ':(exclude)docs/case-studies/**'
+          if ($LASTEXITCODE -eq 0) { $matches; throw 'Potential secret or personal path detected.' }
+          if ($LASTEXITCODE -ne 1) { throw 'Content hygiene scan failed.' }
       - name: Basic Markdown link targets
         shell: pwsh
         run: |
