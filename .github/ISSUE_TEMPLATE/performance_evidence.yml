@@ -1,0 +1,24 @@
+name: Performance evidence
+description: Share a reproducible A/B result
+title: "[Evidence]: "
+labels: [evidence]
+body:
+  - type: textarea
+    id: context
+    attributes:
+      label: Controlled context
+      description: Game, route/map, resolution, scale, renderer, cap, background apps, warmup, duration, and pass count.
+    validations:
+      required: true
+  - type: textarea
+    id: results
+    attributes:
+      label: Before and after metrics
+    validations:
+      required: true
+  - type: textarea
+    id: rollback
+    attributes:
+      label: Risks and rollback
+    validations:
+      required: true

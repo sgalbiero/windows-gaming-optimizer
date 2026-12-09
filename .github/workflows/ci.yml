@@ -1,0 +1,69 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  powershell:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shell: [powershell, pwsh]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned test tools
+        shell: ${{ matrix.shell }}
+        run: |
+          Set-PSRepository PSGallery -InstallationPolicy Trusted
+          Install-Module Pester -RequiredVersion 5.7.1 -Scope CurrentUser -Force
+          Install-Module PSScriptAnalyzer -RequiredVersion 1.24.0 -Scope CurrentUser -Force
+      - name: Repository validation
+        shell: ${{ matrix.shell }}
+        run: ./scripts/Test-Repository.ps1
+      - name: Pester
+        shell: ${{ matrix.shell }}
+        run: Invoke-Pester -Path ./tests -Output Detailed
+      - name: PSScriptAnalyzer
+        shell: ${{ matrix.shell }}
+        run: |
+          $issues = Invoke-ScriptAnalyzer -Path ./src,./scripts,./tests -Recurse -Settings ./PSScriptAnalyzerSettings.psd1
+          $issues | Format-Table -AutoSize
+          if ($issues) { throw 'PSScriptAnalyzer reported issues.' }
+
+  schemas-and-hygiene:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate JSON Schemas
+        shell: pwsh
+        run: |
+          npx --yes ajv-cli@5.0.0 validate -s schemas/actions.schema.json -d actions/actions.json --spec=draft2020
+          npx --yes ajv-cli@5.0.0 validate -s schemas/game.schema.json -d games/fortnite/manifest.json --spec=draft2020
+      - name: Reject secrets, backups, and personal paths
+        shell: pwsh
+        run: |
+          $tracked = git ls-files
+          if ($tracked -match '^(logs|backups|reports|sessions)/(?!\.gitkeep$).+') { throw 'Runtime artifacts are tracked.' }
+          $patterns = '(?i)(AKIA[0-9A-Z]{16}|-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----|C:\\Users\\[^\\]+\\|/home/[^/]+/)'
+          $matches = $tracked | Select-String -Pattern $patterns
+          if ($matches) { $matches; throw 'Potential secret or personal path detected.' }
+      - name: Basic Markdown link targets
+        shell: pwsh
+        run: |
+          $missing = @()
+          Get-ChildItem -Recurse -Filter '*.md' | ForEach-Object {
+            $file = $_
+            foreach ($match in [regex]::Matches((Get-Content -LiteralPath $file.FullName -Raw), '\[[^]]+\]\((?!https?://|#)([^)]+)\)')) {
+              $target = ($match.Groups[1].Value -split '#')[0]
+              if ($target -and -not (Test-Path -LiteralPath (Join-Path $file.DirectoryName $target))) { $missing += "$($file.FullName): $target" }
+            }
+          }
+          if ($missing) { $missing; throw 'Broken local Markdown links.' }
