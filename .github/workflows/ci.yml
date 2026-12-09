@@ -8,28 +8,47 @@ permissions:
   contents: read
 
 jobs:
-  powershell:
+  windows-powershell:
     runs-on: windows-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        shell: [powershell, pwsh]
     steps:
       - uses: actions/checkout@v4
       - name: Install pinned test tools
-        shell: ${{ matrix.shell }}
+        shell: powershell
         run: |
           Set-PSRepository PSGallery -InstallationPolicy Trusted
           Install-Module Pester -RequiredVersion 5.7.1 -Scope CurrentUser -Force
           Install-Module PSScriptAnalyzer -RequiredVersion 1.24.0 -Scope CurrentUser -Force
       - name: Repository validation
-        shell: ${{ matrix.shell }}
+        shell: powershell
         run: ./scripts/Test-Repository.ps1
       - name: Pester
-        shell: ${{ matrix.shell }}
+        shell: powershell
         run: Invoke-Pester -Path ./tests -Output Detailed
       - name: PSScriptAnalyzer
-        shell: ${{ matrix.shell }}
+        shell: powershell
+        run: |
+          $issues = Invoke-ScriptAnalyzer -Path ./src,./scripts,./tests -Recurse -Settings ./PSScriptAnalyzerSettings.psd1
+          $issues | Format-Table -AutoSize
+          if ($issues) { throw 'PSScriptAnalyzer reported issues.' }
+
+  powershell-7:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned test tools
+        shell: pwsh
+        run: |
+          Set-PSRepository PSGallery -InstallationPolicy Trusted
+          Install-Module Pester -RequiredVersion 5.7.1 -Scope CurrentUser -Force
+          Install-Module PSScriptAnalyzer -RequiredVersion 1.24.0 -Scope CurrentUser -Force
+      - name: Repository validation
+        shell: pwsh
+        run: ./scripts/Test-Repository.ps1
+      - name: Pester
+        shell: pwsh
+        run: Invoke-Pester -Path ./tests -Output Detailed
+      - name: PSScriptAnalyzer
+        shell: pwsh
         run: |
           $issues = Invoke-ScriptAnalyzer -Path ./src,./scripts,./tests -Recurse -Settings ./PSScriptAnalyzerSettings.psd1
           $issues | Format-Table -AutoSize
